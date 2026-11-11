@@ -21,13 +21,13 @@ export const siteConfig = {
   studioUrl: 'https://protovoid.com',
   studioName: 'Protovoid',
   /**
-   * Stripe Payment Links for #pricing CTAs.
-   * Leave empty until Checkout links exist — UI shows “Coming soon” instead of inventing secrets.
+   * Stripe Payment Links for #pricing CTAs (live mode only — never paste test_ / sandbox plinks).
+   * Catalog: Protovoid LLC live Overwire Pro + Team (plan 041 Phase B).
    */
   paymentLinks: {
-    proOneTime: '',
-    proYearly: '',
-    teamSeat: '',
-    teamSite: '',
+    proOneTime: 'https://buy.stripe.com/14A7sMebebgS79Zb6leZ200',
+    proYearly: 'https://buy.stripe.com/cNi8wQc36gBc8e31vLeZ201',
+    teamSeat: 'https://buy.stripe.com/bJe28s1os4Sudynb6leZ202',
+    teamSite: 'https://buy.stripe.com/dRmfZiebeacO0LBcapeZ203',
   },
 } as const;

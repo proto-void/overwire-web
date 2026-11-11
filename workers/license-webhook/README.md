@@ -24,23 +24,36 @@ Stateless Stripe → Ed25519 `OWPRO.<payload>.<sig>` issuer for Overwire Pro/Tea
 
 ## Secrets (never commit values)
 
-Local sandbox keypair path (document path only):
+Local **sandbox** keypair path (document path only):
 
 - `~/.config/overwire/license-sandbox/ed25519-private-pkcs8.b64` → `LICENSE_ED25519_PRIVATE_KEY`
-- `~/.config/overwire/license-sandbox/ed25519-public-spki.b64url` → extension `LICENSE_VERIFY_PUBLIC_KEY`
-- Optional: `~/.config/overwire/license-sandbox/stripe-test.env` with `STRIPE_SECRET_KEY=sk_test…` (Hamza drops this; never commit)
+- `~/.config/overwire/license-sandbox/ed25519-public-spki.b64url` → extension `LICENSE_VERIFY_PUBLIC_KEY` (unpacked sandbox only)
+- Optional: `~/.config/overwire/license-sandbox/stripe-test.env` with `STRIPE_SECRET_KEY=sk_test…` (Hamza drops a real assignment; comments alone do not count)
+
+Local **production** keypair path (Phase B):
+
+- `~/.config/overwire/license-production/ed25519-private-pkcs8.b64` → `LICENSE_ED25519_PRIVATE_KEY`
+- `~/.config/overwire/license-production/ed25519-public-spki.b64url` → extension `LICENSE_VERIFY_PUBLIC_KEY` bake for store/production builds
+- `~/.config/overwire/license-production/stripe-webhook-secret.txt` → `STRIPE_WEBHOOK_SECRET` (from live webhook create)
+- Optional: `~/.config/overwire/license-production/stripe-live.env` with `STRIPE_SECRET_KEY=sk_live…` (required for Worker→Customer metadata `attached:true`)
 
 ```bash
 cd workers/license-webhook
 # Prefer piping from the private file so the value never lands in shell history:
+# Sandbox (wrangler.jsonc):
 npx wrangler secret put LICENSE_ED25519_PRIVATE_KEY < ~/.config/overwire/license-sandbox/ed25519-private-pkcs8.b64
-npx wrangler secret put STRIPE_WEBHOOK_SECRET   # paste whsec_… from Stripe test webhook create
-npx wrangler secret put STRIPE_SECRET_KEY        # paste sk_test… (required for Worker→Customer metadata)
+npx wrangler secret put STRIPE_WEBHOOK_SECRET
+npx wrangler secret put STRIPE_SECRET_KEY   # sk_test…
+
+# Production (wrangler.production.jsonc — no SANDBOX_ECHO_LICENSE):
+npx wrangler secret put LICENSE_ED25519_PRIVATE_KEY -c wrangler.production.jsonc < ~/.config/overwire/license-production/ed25519-private-pkcs8.b64
+npx wrangler secret put STRIPE_WEBHOOK_SECRET -c wrangler.production.jsonc
+npx wrangler secret put STRIPE_SECRET_KEY -c wrangler.production.jsonc   # sk_live…
 # optional:
-npx wrangler secret put LICENSE_MAIL_API_KEY
+npx wrangler secret put LICENSE_MAIL_API_KEY -c wrangler.production.jsonc
 ```
 
-Non-secret vars in `wrangler.jsonc`: `LICENSE_MAIL_FROM`, `LICENSE_KEY_PREFIX` (`OWPRO`), `SANDBOX_ECHO_LICENSE`.
+Non-secret vars: `LICENSE_MAIL_FROM`, `LICENSE_KEY_PREFIX` (`OWPRO`). Sandbox only: `SANDBOX_ECHO_LICENSE` in `wrangler.jsonc`.
 
 ## Deploy (sandbox)
 
@@ -51,8 +64,18 @@ npx wrangler deploy
 # events: checkout.session.completed
 ```
 
-After sandbox deploy, bake the matching **public** SPKI into unpacked test builds via `LICENSE_VERIFY_PUBLIC_KEY` (never the private key; never bake sandbox keys into CWS zips intended for store).
+## Deploy (production / Phase B)
+
+```bash
+cd workers/license-webhook
+npx wrangler deploy -c wrangler.production.jsonc
+# → https://overwire-license-webhook.<account>.workers.dev
+# Point Stripe LIVE webhook to …/stripe/webhook (checkout.session.completed)
+# Wire live Payment Link URLs only into site.config.ts paymentLinks
+```
+
+After deploy, bake the matching **public** SPKI into builds via `LICENSE_VERIFY_PUBLIC_KEY` (never the private key). Empty public key ⇒ MIT Free fail-open. Never bake sandbox keys into CWS store zips.
 
 ## Leave alone
 
-CWS re-upload, live `site.config.ts` paymentLinks, npm publish, 301 Worker, production private key in git.
+CWS re-upload unless asked, npm publish, 301 / `detour-to-overwire-redirect` Worker, production private key in git, sandbox `plink_*` / `test_` buy URLs in `site.config.ts`.

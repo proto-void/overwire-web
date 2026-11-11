@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Live Phase B Worker. Never set SANDBOX_ECHO_LICENSE here.
+  // Secrets via wrangler secret put (paths under ~/.config/overwire/license-production/).
+  "name": "overwire-license-webhook",
+  "main": "worker.js",
+  "compatibility_date": "2026-08-04",
+  "workers_dev": true,
+  "vars": {
+    "LICENSE_MAIL_FROM": "overwire@protovoid.com",
+    "LICENSE_KEY_PREFIX": "OWPRO"
+  }
+}
